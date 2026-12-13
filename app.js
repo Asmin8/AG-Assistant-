@@ -130,7 +130,9 @@
     }
 
     const meta = targetMeta[targetKey] || targetMeta.latest;
-    const apkHref = `apks/${encodeURIComponent(latestRelease.file)}`;
+    const apkHref = latestRelease.url
+      ? escapeHtml(latestRelease.url)
+      : `apks/${encodeURIComponent(latestRelease.file)}`;
     const featuresHtml = (latestRelease.features || [])
       .map(
         (feat) => `
@@ -156,13 +158,8 @@
           <p class="detail-summary">${escapeHtml(latestRelease.summary || "")} ${escapeHtml(meta.extraNote)}</p>
         </div>
         <div class="detail-cta">
-          <a class="btn btn-primary btn-lg" href="${apkHref}" download="${escapeHtml(latestRelease.file)}">
-            <svg class="icon-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-              <polyline points="7 10 12 15 17 10" />
-              <line x1="12" y1="15" x2="12" y2="3" />
-            </svg>
-            Download ${escapeHtml(latestRelease.version)} (${escapeHtml(latestRelease.codename)})
+          <a href="${apkHref}" download class="download-btn">
+            Download App (300 MB)
           </a>
         </div>
       </div>
@@ -182,7 +179,12 @@
 
     releasesList.innerHTML = releases
       .map((rel) => {
-        const apkHref = `apks/${encodeURIComponent(rel.file)}`;
+        const apkHref = rel.url
+          ? escapeHtml(rel.url)
+          : `apks/${encodeURIComponent(rel.file)}`;
+        const sourceLabel = rel.url
+          ? escapeHtml(rel.url)
+          : `apks/${escapeHtml(rel.file)}`;
         const featureTags = (rel.features || [])
           .map((f) => `<span class="release-tag">${escapeHtml(f)}</span>`)
           .join("");
@@ -202,15 +204,10 @@
               <div class="release-tags">${featureTags}</div>
             </div>
             <div class="release-actions">
-              <a class="btn btn-primary btn-sm" href="${apkHref}" download="${escapeHtml(rel.file)}">
-                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-                Download APK
+              <a href="${apkHref}" download class="download-btn">
+                Download App (300 MB)
               </a>
-              <span class="release-filename">apks/${escapeHtml(rel.file)}</span>
+              <span class="release-filename">${sourceLabel}</span>
             </div>
           </article>
         `;

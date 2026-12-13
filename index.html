@@ -375,7 +375,7 @@
         <div class="releases-section" id="allReleasesSection">
           <div class="releases-header">
             <h3>All APK Versions</h3>
-            <span class="releases-hint">Stored directly in <code>apks/</code> folder · No database</span>
+            <span class="releases-hint">External &amp; direct APK releases · No database</span>
           </div>
           <div class="releases-list" id="releasesList">
             <!-- Dynamically populated by app.js -->
@@ -512,9 +512,9 @@
     =========================================================================
     === ADD NEW APK VERSIONS HERE (NO DATABASE NEEDED!)                   ===
     =========================================================================
-    1. Drop your new .apk file into the "apks/" folder.
+    1. Drop your new .apk file into the "apks/" folder, OR set "url" to an external download link (e.g. GitHub).
     2. Copy-paste a new JSON object at the TOP of the array below.
-    3. Update "version", "codename" (chocolate name), "file", "date", "size",
+    3. Update "version", "codename" (chocolate name), "file", "url", "date", "size",
        "status", and "features".
     4. Save index.html — the Download tab updates automatically!
     =========================================================================
@@ -526,8 +526,9 @@
         "version": "V1",
         "codename": "Khaja",
         "file": "AG-Assistant-V1-Khaja.apk",
+        "url": "https://github.com",
         "date": "2026-12-13",
-        "size": "APK · Android 8.0+",
+        "size": "300 MB · Android 8.0+",
         "status": "Latest",
         "summary": "First public test build featuring the core AI chatbot with Hey Jarvis voice wake, offline transcript, and offline chat storage.",
         "features": [
