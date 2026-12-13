@@ -1,0 +1,10 @@
+Place your APK files in this folder!
+
+For example:
+  AG-Assistant-V1-Khaja.apk
+
+Then open index.html, find the "ADD NEW APK VERSIONS HERE" section, and add an entry with:
+  - version: "V2"
+  - codename: "Your Chocolate Name"
+  - file: "AG-Assistant-V2-Name.apk"
+  - features: ["Feature 1", "Feature 2"]
