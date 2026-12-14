@@ -5,6 +5,32 @@
   const tabTriggers = document.querySelectorAll("[data-tab]");
   const mobileMenuBtn = document.getElementById("mobileMenuBtn");
   const mobileDrawer = document.getElementById("mobileDrawer");
+  const themeToggleBtn = document.getElementById("themeToggleBtn");
+
+  // =========================================================================
+  // APPLE LIGHT / DARK THEME TOGGLE
+  // =========================================================================
+  function applyTheme(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    if (themeToggleBtn) {
+      themeToggleBtn.setAttribute(
+        "aria-label",
+        theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"
+      );
+    }
+  }
+
+  const savedTheme = localStorage.getItem("ag-theme");
+  applyTheme(savedTheme || "light");
+
+  if (themeToggleBtn) {
+    themeToggleBtn.addEventListener("click", () => {
+      const current = document.documentElement.getAttribute("data-theme") || "light";
+      const next = current === "dark" ? "light" : "dark";
+      applyTheme(next);
+      localStorage.setItem("ag-theme", next);
+    });
+  }
 
   function switchTab(tabName) {
     const targetId = `tab-${tabName}`;
@@ -27,6 +53,9 @@
       history.replaceState(null, "", `#${tabName}`);
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
+    if (typeof observeRevealElements === "function") {
+      observeRevealElements(targetPanel);
+    }
   }
 
   tabTriggers.forEach((trigger) => {
@@ -48,7 +77,7 @@
 
   // Load initial tab from URL hash if present
   const initialHash = window.location.hash.replace("#", "").toLowerCase();
-  if (["home", "download", "contact"].includes(initialHash)) {
+  if (["home", "download", "versions", "contact"].includes(initialHash)) {
     switchTab(initialHash);
   }
 
@@ -60,7 +89,28 @@
     if (!raw) return [];
     try {
       const parsed = JSON.parse(raw.textContent);
-      return Array.isArray(parsed) ? parsed : [];
+      if (!Array.isArray(parsed)) return [];
+      return parsed.map((rel, index) => {
+        const version = rel.version || `V${parsed.length - index}`;
+        const codename = rel.codename || "";
+        const name = rel.name || `AG-Assistant-${version}`;
+        const file = rel.file || `${name}${codename ? `-${codename}` : ""}.apk`;
+        return {
+          ...rel,
+          version,
+          codename,
+          name,
+          file,
+          url: rel.url || "https://github.com",
+          date: rel.date || "TBA",
+          size: rel.size || "300 MB · Android 8.0+",
+          status: rel.status || (index === 0 ? "Latest" : "Older"),
+          summary:
+            rel.summary ||
+            `AG Assistant ${version}${codename ? ` (${codename})` : ""} release.`,
+          features: Array.isArray(rel.features) ? rel.features : []
+        };
+      });
     } catch (err) {
       console.error("Failed to parse #apk-releases JSON:", err);
       return [];
@@ -83,6 +133,8 @@
   const releaseCountBadge = document.getElementById("releaseCountBadge");
   const kaliDetailPanel = document.getElementById("kaliDetailPanel");
   const releasesList = document.getElementById("releasesList");
+  const olderVersionsList = document.getElementById("olderVersionsList");
+  const versionsCountHint = document.getElementById("versionsCountHint");
   const kaliCards = document.querySelectorAll(".kali-card");
 
   if (kaliLatestLabel && latestRelease) {
@@ -169,51 +221,140 @@
     `;
   }
 
-  function renderAllReleases() {
-    if (!releasesList) return;
+  function buildReleaseCard(rel, index) {
+    const apkHref = rel.url
+      ? escapeHtml(rel.url)
+      : `apks/${encodeURIComponent(rel.file)}`;
+    const sourceLabel = rel.url
+      ? escapeHtml(rel.url)
+      : `apks/${escapeHtml(rel.file)}`;
+    const featureTags = (rel.features || [])
+      .map((f) => `<span class="release-tag">${escapeHtml(f)}</span>`)
+      .join("");
+    const codenameHtml = rel.codename
+      ? `<span class="codename-badge">${escapeHtml(rel.codename)}</span>`
+      : "";
+    const statusClass = index === 0 ? "status-live" : "status-older";
+    const changelogHtml = rel.changelog
+      ? `<p class="release-changelog"><strong>Changelog:</strong> ${escapeHtml(rel.changelog)}</p>`
+      : "";
+    const shaHtml = rel.sha256
+      ? `<div class="release-sha">
+           <span>SHA-256: ${escapeHtml(rel.sha256)}</span>
+           <button class="copy-btn sha-copy-btn" type="button" data-sha="${escapeHtml(rel.sha256)}">Copy</button>
+         </div>`
+      : "";
 
-    if (releases.length === 0) {
-      releasesList.innerHTML = `<p class="detail-summary">No releases listed yet.</p>`;
-      return;
+    return `
+      <article class="release-card">
+        <div class="release-info">
+          <div class="release-title-row">
+            <h4>${escapeHtml(rel.name)}</h4>
+            ${codenameHtml}
+            <span class="status-tag ${statusClass}">${escapeHtml(rel.status)}</span>
+          </div>
+          <div class="release-meta">
+            Released: ${escapeHtml(rel.date)} · ${escapeHtml(rel.size)}
+          </div>
+          <p class="detail-summary" style="margin-bottom: 0.75rem;">${escapeHtml(rel.summary)}</p>
+          ${changelogHtml}
+          ${featureTags ? `<div class="release-tags">${featureTags}</div>` : ""}
+          ${shaHtml}
+        </div>
+        <div class="release-actions">
+          <a href="${apkHref}" download class="download-btn">
+            Download App (300 MB)
+          </a>
+          <span class="release-filename">${sourceLabel}</span>
+        </div>
+      </article>
+    `;
+  }
+
+  const versionSearch = document.getElementById("versionSearch");
+  const filterPills = document.querySelectorAll(".filter-pill");
+  let activeVersionFilter = "all";
+
+  function renderOlderVersions() {
+    if (!olderVersionsList) return;
+    const query = (versionSearch ? versionSearch.value : "").trim().toLowerCase();
+
+    const filtered = releases
+      .map((rel, index) => ({ rel, index }))
+      .filter(({ rel, index }) => {
+        if (activeVersionFilter === "latest" && index !== 0) return false;
+        if (activeVersionFilter === "older" && index === 0) return false;
+        if (!query) return true;
+        const haystack = [
+          rel.name,
+          rel.version,
+          rel.codename,
+          rel.summary,
+          rel.changelog || "",
+          ...(rel.features || [])
+        ]
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(query);
+      });
+
+    olderVersionsList.innerHTML = filtered.length
+      ? filtered.map(({ rel, index }) => buildReleaseCard(rel, index)).join("")
+      : `<p class="detail-summary">No matching versions found.</p>`;
+
+    if (versionsCountHint) {
+      const total = releases.length;
+      const olderCount = Math.max(0, total - 1);
+      versionsCountHint.textContent =
+        filtered.length === total
+          ? `${total} ${total === 1 ? "release" : "releases"} · ${olderCount} older`
+          : `Showing ${filtered.length} of ${total} ${total === 1 ? "release" : "releases"}`;
     }
 
-    releasesList.innerHTML = releases
-      .map((rel) => {
-        const apkHref = rel.url
-          ? escapeHtml(rel.url)
-          : `apks/${encodeURIComponent(rel.file)}`;
-        const sourceLabel = rel.url
-          ? escapeHtml(rel.url)
-          : `apks/${escapeHtml(rel.file)}`;
-        const featureTags = (rel.features || [])
-          .map((f) => `<span class="release-tag">${escapeHtml(f)}</span>`)
-          .join("");
-
-        return `
-          <article class="release-card">
-            <div class="release-info">
-              <div class="release-title-row">
-                <h4>${escapeHtml(rel.name)}</h4>
-                <span class="codename-badge">${escapeHtml(rel.codename)}</span>
-                <span class="status-tag status-live">${escapeHtml(rel.status || "Release")}</span>
-              </div>
-              <div class="release-meta">
-                Released: ${escapeHtml(rel.date || "TBA")} · ${escapeHtml(rel.size || "APK")}
-              </div>
-              <p class="detail-summary" style="margin-bottom: 0.75rem;">${escapeHtml(rel.summary || "")}</p>
-              <div class="release-tags">${featureTags}</div>
-            </div>
-            <div class="release-actions">
-              <a href="${apkHref}" download class="download-btn">
-                Download App (300 MB)
-              </a>
-              <span class="release-filename">${sourceLabel}</span>
-            </div>
-          </article>
-        `;
-      })
-      .join("");
+    if (typeof observeRevealElements === "function") {
+      observeRevealElements(olderVersionsList);
+    }
   }
+
+  function renderAllReleases() {
+    const emptyHtml = `<p class="detail-summary">No releases listed yet.</p>`;
+    const cardsHtml = releases.length
+      ? releases.map((rel, index) => buildReleaseCard(rel, index)).join("")
+      : emptyHtml;
+
+    if (releasesList) {
+      releasesList.innerHTML = cardsHtml;
+    }
+
+    renderOlderVersions();
+  }
+
+  if (versionSearch) {
+    versionSearch.addEventListener("input", renderOlderVersions);
+  }
+
+  filterPills.forEach((pill) => {
+    pill.addEventListener("click", () => {
+      activeVersionFilter = pill.dataset.filter || "all";
+      filterPills.forEach((p) => p.classList.toggle("active", p === pill));
+      renderOlderVersions();
+    });
+  });
+
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest(".sha-copy-btn");
+    if (!btn) return;
+    const sha = btn.dataset.sha || "";
+    try {
+      await navigator.clipboard.writeText(sha);
+      btn.textContent = "Copied!";
+      setTimeout(() => {
+        btn.textContent = "Copy";
+      }, 1800);
+    } catch {
+      btn.textContent = "Error";
+    }
+  });
 
   kaliCards.forEach((card) => {
     card.addEventListener("click", () => {
@@ -238,51 +379,187 @@
   renderAllReleases();
 
   // =========================================================================
-  // CONTACT US INTERACTIONS (No database required)
+  // SCROLL REVEAL ANIMATIONS
   // =========================================================================
-  const copyEmailBtn = document.getElementById("copyEmailBtn");
-  const contactEmailText = document.getElementById("contactEmailText");
-  const contactForm = document.getElementById("contactForm");
-  const formStatus = document.getElementById("formStatus");
+  const revealSelector = [
+    ".hero-copy",
+    ".hero-visual",
+    ".section-header",
+    ".feature-card",
+    ".cta-banner",
+    ".kali-card",
+    ".kali-detail-panel",
+    ".release-card",
+    ".step-box",
+    ".contact-info-card",
+    ".contact-form-card"
+  ].join(", ");
 
-  if (copyEmailBtn && contactEmailText) {
-    copyEmailBtn.addEventListener("click", async () => {
-      const email = contactEmailText.textContent.trim();
-      try {
-        await navigator.clipboard.writeText(email);
-        copyEmailBtn.textContent = "Copied!";
-        setTimeout(() => {
-          copyEmailBtn.textContent = "Copy";
-        }, 1800);
-      } catch {
-        copyEmailBtn.textContent = email;
+  const revealObserver =
+    "IntersectionObserver" in window
+      ? new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("visible");
+                revealObserver.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.08, rootMargin: "0px 0px -30px 0px" }
+        )
+      : null;
+
+  function observeRevealElements(scope = document) {
+    const elements = scope.querySelectorAll(revealSelector);
+    elements.forEach((el, idx) => {
+      if (!el.classList.contains("reveal")) {
+        el.classList.add("reveal");
+        el.style.transitionDelay = `${(idx % 4) * 55}ms`;
+      }
+      if (revealObserver) {
+        revealObserver.observe(el);
+      } else {
+        el.classList.add("visible");
       }
     });
   }
 
+  observeRevealElements(document);
+
+  // =========================================================================
+  // CONTINUOUS SCROLL ANIMATIONS (Progress Bar + Hero Parallax)
+  // =========================================================================
+  const scrollProgress = document.getElementById("scrollProgress");
+  const phoneMockup = document.querySelector(".phone-mockup");
+  const prefersReducedMotion =
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let scrollTicking = false;
+
+  function updateScrollAnimations() {
+    scrollTicking = false;
+    const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+    const maxScroll = Math.max(
+      1,
+      document.documentElement.scrollHeight - window.innerHeight
+    );
+    const progress = Math.min(1, Math.max(0, scrollTop / maxScroll));
+
+    if (scrollProgress) {
+      scrollProgress.style.transform = `scaleX(${progress})`;
+    }
+
+    if (phoneMockup && !prefersReducedMotion) {
+      const clamped = Math.min(scrollTop, 500);
+      const translateY = clamped * 0.08;
+      const scale = 1 - clamped * 0.00012;
+      phoneMockup.style.transform = `translateY(${translateY.toFixed(1)}px) scale(${scale.toFixed(4)})`;
+    }
+  }
+
+  window.addEventListener(
+    "scroll",
+    () => {
+      if (!scrollTicking) {
+        scrollTicking = true;
+        window.requestAnimationFrame(updateScrollAnimations);
+      }
+    },
+    { passive: true }
+  );
+  updateScrollAnimations();
+
+  // =========================================================================
+  // CONTACT US INTERACTIONS (Sends directly to agstudios.com@gmail.com)
+  // =========================================================================
+  const copyEmailBtn = document.getElementById("copyEmailBtn");
+  const contactEmailText = document.getElementById("contactEmailText");
+  const copyPhoneBtn = document.getElementById("copyPhoneBtn");
+  const contactPhoneText = document.getElementById("contactPhoneText");
+  const contactForm = document.getElementById("contactForm");
+  const formStatus = document.getElementById("formStatus");
+
+  function setupCopyButton(btn, textEl) {
+    if (!btn || !textEl) return;
+    btn.addEventListener("click", async () => {
+      const value = textEl.textContent.trim();
+      try {
+        await navigator.clipboard.writeText(value);
+        btn.textContent = "Copied!";
+        setTimeout(() => {
+          btn.textContent = "Copy";
+        }, 1800);
+      } catch {
+        btn.textContent = value;
+      }
+    });
+  }
+
+  setupCopyButton(copyEmailBtn, contactEmailText);
+  setupCopyButton(copyPhoneBtn, contactPhoneText);
+
   if (contactForm && formStatus) {
-    contactForm.addEventListener("submit", (e) => {
+    contactForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const name = document.getElementById("senderName").value.trim();
       const email = document.getElementById("senderEmail").value.trim();
       const device = document.getElementById("senderDevice").value.trim();
       const message = document.getElementById("senderMessage").value.trim();
-      const recipient = contactEmailText ? contactEmailText.textContent.trim() : "contact@agassistant.app";
+      const recipient = contactEmailText
+        ? contactEmailText.textContent.trim()
+        : "agstudios.com@gmail.com";
+      const submitBtn = contactForm.querySelector('button[type="submit"]');
 
-      const subject = encodeURIComponent(`[AG Assistant Feedback] from ${name}`);
-      const bodyLines = [
-        `Name: ${name}`,
-        `Email: ${email}`,
-        device ? `Device: ${device}` : null,
-        "",
-        message
-      ]
-        .filter(Boolean)
-        .join("\n");
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Sending...";
+      }
+      formStatus.textContent = "";
 
-      window.location.href = `mailto:${recipient}?subject=${subject}&body=${encodeURIComponent(bodyLines)}`;
-      formStatus.textContent = "Opening your email app with your message ready to send!";
-      contactForm.reset();
+      try {
+        const res = await fetch(`https://formsubmit.co/ajax/${recipient}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json"
+          },
+          body: JSON.stringify({
+            name,
+            email,
+            device: device || "Not specified",
+            message,
+            _subject: `[AG Assistant Feedback] from ${name}`,
+            _captcha: "false"
+          })
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === "false" || data.success === false) {
+          throw new Error(data.message || `HTTP ${res.status}`);
+        }
+
+        formStatus.textContent = `Message sent directly to ${recipient}!`;
+        contactForm.reset();
+      } catch {
+        const subject = encodeURIComponent(`[AG Assistant Feedback] from ${name}`);
+        const bodyLines = [
+          `Name: ${name}`,
+          `Email: ${email}`,
+          device ? `Device: ${device}` : null,
+          "",
+          message
+        ]
+          .filter(Boolean)
+          .join("\n");
+
+        window.location.href = `mailto:${recipient}?subject=${subject}&body=${encodeURIComponent(bodyLines)}`;
+        formStatus.textContent = "Could not send directly (offline or local file). Opening your email app instead!";
+      } finally {
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "Send Message";
+        }
+      }
     });
   }
 })();

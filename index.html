@@ -7,6 +7,16 @@
   <title>AG Assistant — Smart Offline-First AI Assistant</title>
   <meta name="description"
     content="AG Assistant (V1 Khaja) — Free, lightweight AI assistant with Hey Jarvis voice wake, offline transcript, offline chat storage, and upcoming screen-off agentic powers." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="AG Assistant — Smart Offline-First AI Assistant" />
+  <meta property="og:description"
+    content="Free, ultra-lightweight AI assistant built for everyone — Hey Jarvis voice wake, 100% offline speech-to-text transcript, and local chat storage." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="AG Assistant — Smart Offline-First AI Assistant" />
+  <meta name="twitter:description"
+    content="Free, ultra-lightweight offline-first AI assistant for Android." />
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230071e3'/%3E%3Cpath d='M16 7L23 23H19.5L18 19.2H14L12.5 23H9L16 7Z' fill='white'/%3E%3Ccircle cx='16' cy='15.5' r='1.5' fill='%230071e3'/%3E%3C/svg%3E" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -16,11 +26,7 @@
 </head>
 
 <body>
-  <!-- Ambient Background Glow -->
-  <div class="bg-grid" aria-hidden="true"></div>
-  <div class="bg-glow bg-glow-1" aria-hidden="true"></div>
-  <div class="bg-glow bg-glow-2" aria-hidden="true"></div>
-
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
   <!-- Top Navigation -->
   <header class="navbar">
     <div class="container nav-inner">
@@ -29,7 +35,7 @@
           <svg viewBox="0 0 32 32" fill="none">
             <rect x="2" y="2" width="28" height="28" rx="8" stroke="currentColor" stroke-width="2" />
             <path d="M16 7L23 23H19.5L18 19.2H14L12.5 23H9L16 7Z" fill="currentColor" />
-            <circle cx="16" cy="15.5" r="1.5" fill="#06080f" />
+            <circle cx="16" cy="15.5" r="1.5" fill="#ffffff" />
           </svg>
         </span>
         <span class="brand-text">
@@ -41,10 +47,27 @@
       <nav class="nav-links" aria-label="Primary Navigation">
         <button class="nav-link active" data-tab="home" type="button">Home</button>
         <button class="nav-link" data-tab="download" type="button">Download</button>
+        <button class="nav-link" data-tab="versions" type="button">Versions</button>
         <button class="nav-link" data-tab="contact" type="button">Contact Us</button>
       </nav>
 
       <div class="nav-actions">
+        <button class="theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="Toggle Dark Mode" title="Toggle Dark Mode">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
         <button class="btn btn-primary btn-sm" data-tab="download" type="button">
           <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
@@ -64,6 +87,7 @@
   <div class="mobile-drawer" id="mobileDrawer">
     <button class="nav-link active" data-tab="home" type="button">Home</button>
     <button class="nav-link" data-tab="download" type="button">Download</button>
+    <button class="nav-link" data-tab="versions" type="button">Versions</button>
     <button class="nav-link" data-tab="contact" type="button">Contact Us</button>
   </div>
 
@@ -423,6 +447,44 @@
       </div>
     </section>
 
+    <!-- ==================== VERSIONS TAB ==================== -->
+    <section id="tab-versions" class="tab-panel">
+      <div class="container section-top">
+        <div class="section-header">
+          <span class="section-eyebrow">Release Archive</span>
+          <h2>All &amp; Older Versions</h2>
+          <p>
+            Browse every AG Assistant release, from the latest build down to older versions.
+          </p>
+        </div>
+
+        <div class="releases-section">
+          <div class="versions-toolbar">
+            <div class="search-box">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <line x1="21" y1="21" x2="16.65" y2="16.65" />
+              </svg>
+              <input id="versionSearch" type="search" placeholder="Search version, codename, or feature..." aria-label="Search versions" />
+            </div>
+            <div class="version-filters" role="group" aria-label="Filter versions">
+              <button class="filter-pill active" data-filter="all" type="button">All</button>
+              <button class="filter-pill" data-filter="latest" type="button">Latest</button>
+              <button class="filter-pill" data-filter="older" type="button">Older</button>
+            </div>
+          </div>
+
+          <div class="releases-header">
+            <h3>Version History</h3>
+            <span class="releases-hint" id="versionsCountHint">Loading versions...</span>
+          </div>
+          <div class="releases-list" id="olderVersionsList">
+            <!-- Dynamically populated by app.js from #apk-releases -->
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== CONTACT US TAB ==================== -->
     <section id="tab-contact" class="tab-panel">
       <div class="container section-top">
@@ -453,8 +515,23 @@
                 <div>
                   <span class="method-label">Developer Email</span>
                   <div class="method-value-row">
-                    <span id="contactEmailText">contact@agassistant.app</span>
+                    <span id="contactEmailText">agstudios.com@gmail.com</span>
                     <button class="copy-btn" id="copyEmailBtn" type="button" title="Copy email">Copy</button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="contact-method">
+                <div class="method-icon">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
+                </div>
+                <div>
+                  <span class="method-label">Phone (Nepal)</span>
+                  <div class="method-value-row">
+                    <a class="method-value" id="contactPhoneText" href="tel:+9779841940696" style="text-decoration: none;">+977 9841940696</a>
+                    <button class="copy-btn" id="copyPhoneBtn" type="button" title="Copy phone number">Copy</button>
                   </div>
                 </div>
               </div>
@@ -506,7 +583,7 @@
                 placeholder="Share feedback, bug details, or feature ideas..." required></textarea>
             </div>
             <button class="btn btn-primary btn-lg btn-full" type="submit">
-              Send via Email App
+              Send Message
             </button>
             <p class="form-note" id="formStatus" role="status" aria-live="polite"></p>
           </form>
@@ -521,6 +598,13 @@
       <div class="footer-left">
         <strong>AG Assistant</strong> · Free Offline-First Agentic AI
       </div>
+      <div class="footer-links">
+        <a href="#home" data-tab="home">Home</a>
+        <a href="#download" data-tab="download">Download</a>
+        <a href="#versions" data-tab="versions">Versions</a>
+        <a href="#contact" data-tab="contact">Contact Us</a>
+        <a href="https://github.com/Asmin8/AG-Assistant-" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
       <div class="footer-right">
         <span>Current Version: <strong>AG-Assistant-V1 (Khaja)</strong></span>
       </div>
@@ -529,13 +613,12 @@
 
   <!--
     =========================================================================
-    === ADD NEW APK VERSIONS HERE (NO DATABASE NEEDED!)                   ===
+    === ADD NEW OR OLDER VERSIONS HERE (SUPER EASY!)                      ===
     =========================================================================
-    1. Drop your new .apk file into the "apks/" folder, OR set "url" to an external download link (e.g. GitHub).
-    2. Copy-paste a new JSON object at the TOP of the array below.
-    3. Update "version", "codename" (chocolate name), "file", "url", "date", "size",
-       "status", and "features".
-    4. Save index.html — the Download tab updates automatically!
+    Put newest at the TOP, older versions below it.
+    Minimal entry (only "version" is required; everything else has defaults):
+      { "version": "V0.9", "codename": "Barfi", "date": "2026-11-20", "url": "https://github.com" }
+    Optional fields: "name", "file", "size", "status", "summary", "features", "changelog", "sha256".
     =========================================================================
   -->
   <script id="apk-releases" type="application/json">

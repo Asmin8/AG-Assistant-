@@ -1,0 +1,64 @@
+AG ASSISTANT WEBSITE GUIDE
+==========================
+
+1. HOW TO ADD NEW OR OLDER VERSIONS
+----------------------------------
+Open `index.html` and scroll to the bottom where you see:
+  <script id="apk-releases" type="application/json">
+
+Put the NEWEST version at the TOP of the list, and OLDER versions below it.
+Both the "Download" tab and the "Versions" tab update automatically!
+
+Minimal example (only "version" is required; everything else has defaults):
+  { "version": "V0.9", "codename": "Barfi", "date": "2026-11-20", "url": "https://github.com" }
+
+Full example (if you want custom summary, changelog, SHA-256, and feature tags):
+  {
+    "version": "V2",
+    "codename": "Laddoo",
+    "url": "https://github.com/your-username/your-repo/releases/download/v2/AG-Assistant-V2.apk",
+    "date": "2026-12-20",
+    "size": "300 MB · Android 8.0+",
+    "summary": "What changed in this release.",
+    "changelog": "Improved offline wake-word accuracy and reduced RAM usage.",
+    "sha256": "your-apk-sha256-checksum-here",
+    "features": ["Feature 1", "Feature 2"]
+  }
+
+Tip: Remember to put a comma `,` between objects in the JSON array, and NO comma after the last object!
+
+
+2. HOW TO UPDATE DOWNLOAD LINKS
+-------------------------------
+- Upload your APK to GitHub Releases (or Google Drive / MediaFire / etc.).
+- Paste the direct download link into the `"url"` field for that version in `index.html`.
+- If you omit `"url"`, it defaults to `https://github.com`.
+
+
+3. HOW CONTACT US EMAIL WORKS
+----------------------------
+The Contact Us form sends messages directly to:
+  agstudios.com@gmail.com
+using FormSubmit (https://formsubmit.co) without needing any backend server.
+
+IMPORTANT (One-Time Setup):
+- The VERY FIRST time someone submits the form on your live website, FormSubmit will send an activation email to `agstudios.com@gmail.com`.
+- Open that email and click "Activate Form". After that, all future messages arrive directly in your Gmail inbox!
+- Note: If you test the site by double-clicking `index.html` (`file://`) or without internet, it automatically falls back to opening the user's email app (`mailto:agstudios.com@gmail.com`).
+
+
+4. HOW TO CHANGE EMAIL OR PHONE NUMBER
+--------------------------------------
+Open `index.html` and search for:
+  - `agstudios.com@gmail.com` (Developer Email)
+  - `+977 9841940696` (Phone - Nepal)
+Update them there and save.
+
+
+5. HOW TO CHANGE THEME COLORS OR FONTS
+--------------------------------------
+Open `styles.css` and edit the `:root` variables at the very top:
+  - `--bg`: page background
+  - `--bg-card`: card background
+  - `--cyan`: main accent color (Apple Blue `#0071e3`)
+  - `.download-btn`: green download button style at the bottom of `styles.css`
